@@ -47,7 +47,7 @@ html,body{margin:0;height:100%;background:#120d08;overflow:hidden;font-family:"M
 @keyframes pulse{50%{box-shadow:0 0 12px #ff8a3a}}
 #toast{position:absolute;top:14px;left:50%;transform:translateX(-50%);pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:4px}
 #toast div{background:rgba(20,12,4,.82);border:1px solid #c9a04a;color:#ffe2a0;padding:4px 14px;border-radius:14px;font-size:14px;transition:opacity .5s}
-#selinfo{position:absolute;left:10px;bottom:10px;background:rgba(20,12,4,.78);border:1px solid #7a5c2c;border-radius:5px;padding:5px 10px;font-size:12px;color:#ead7a8;pointer-events:none;display:none;max-width:60%}
+#selinfo{position:absolute;left:10px;bottom:10px;z-index:3;background:rgba(20,12,4,.78);border:1px solid #7a5c2c;border-radius:5px;padding:5px 10px;font-size:12px;color:#ead7a8;pointer-events:none;display:none;max-width:60%}
 #tip{position:fixed;z-index:20;background:#1a1108;border:1px solid #c9a04a;padding:6px 9px;border-radius:5px;font-size:12px;max-width:220px;pointer-events:none;display:none;line-height:1.5}
 #tip b{color:#ffd36a}
 .ov{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(40,26,10,.85),rgba(5,3,1,.96));display:flex;align-items:center;justify-content:center;z-index:10}
@@ -67,6 +67,31 @@ html,body{margin:0;height:100%;background:#120d08;overflow:hidden;font-family:"M
 #stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px 14px;margin:16px 0;font-size:14px;text-align:center}
 #stats .h{color:#a88850;font-size:12px}
 #pauseov{background:rgba(0,0,0,.55)}
+#view{touch-action:none}#mini{touch-action:none}
+#tbar{position:absolute;left:8px;bottom:8px;display:none;gap:6px;z-index:4}
+#tbar button{width:52px;height:46px;border-radius:10px;font:inherit;font-size:12px;line-height:1.15;background:rgba(30,20,10,.82);color:#ead7a8;border:1.5px solid #8a6a36;padding:0}
+#tbar button.on{background:linear-gradient(#e0b860,#9a7030);color:#221304}
+#zbar{position:absolute;right:8px;bottom:8px;display:none;flex-direction:column;gap:6px;z-index:4}
+#zbar button{width:42px;height:42px;border-radius:21px;font-size:22px;background:rgba(30,20,10,.82);color:#ead7a8;border:1.5px solid #8a6a36}
+body.touch #tbar,body.touch #zbar{display:flex}
+body.touch #selinfo{bottom:62px}
+body.touch #tip{display:none!important}
+#rotate{position:fixed;inset:0;z-index:30;background:#120d08;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;color:#ead7a8;font-size:17px;padding:20px}
+#rotate .ph{width:70px;height:110px;border:4px solid #c9a04a;border-radius:12px;animation:rot 2s infinite}
+@keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+#rotate button,.fsbtn{font:inherit;font-size:15px;padding:8px 18px;background:#2a1d10;color:#d8bf88;border:2px solid #6b5126;border-radius:6px}
+@media (orientation:portrait) and (max-width:820px){body.touch.playing #rotate{display:flex}}
+@media (max-height:540px){
+ #side{width:196px;padding:4px 6px;gap:3px}#game{right:196px}
+ #logo{display:none}#money{padding:1px 6px;font-size:12px}#money b{font-size:15px}#powwrap{font-size:10px}
+ #mini{width:118px;height:118px;align-self:center}
+ #tabs button{font-size:11px;padding:4px 0}
+ .bb{height:56px}.bb canvas,.bb .pg{height:40px}.bb .st{top:9px;font-size:13px}.bb .nm{font-size:10px}
+ #tools button,#tools2 button,#bSW{padding:4px 0;font-size:11px}
+ #toast{top:6px}#toast div{font-size:12px;padding:2px 10px}#selinfo{font-size:11px;padding:3px 8px}
+ .panel{padding:12px 16px;max-height:94vh;overflow:auto}.panel h1{font-size:30px;letter-spacing:6px}.panel .sub{margin:2px 0 8px}.panel .row{margin:6px 0}.help{margin-top:8px;font-size:11.5px;line-height:1.6}.panel .big{font-size:18px;padding:7px 36px}
+}
+@media (max-width:620px) and (orientation:landscape){#side{width:170px}#game{right:170px}#mini{width:100px;height:100px}}
 </style>
 </head>
 <body>
@@ -74,7 +99,10 @@ html,body{margin:0;height:100%;background:#120d08;overflow:hidden;font-family:"M
  <canvas id="view"></canvas>
  <div id="toast"></div>
  <div id="selinfo"></div>
+ <div id="tbar"><button id="tBox">框选</button><button id="tAll">全选<br>部队</button><button id="tAtk">攻击<br>移动</button><button id="tStop">停止</button><button id="tHome">回基地</button><button id="tNone">取消<br>选择</button></div>
+ <div id="zbar"><button id="zIn">＋</button><button id="zOut">－</button></div>
 </div>
+<div id="rotate"><div class="ph"></div><div>请把手机横过来玩，体验更好</div><button id="rotGo">仍然竖屏继续</button></div>
 <div id="side">
  <div id="logo">蒸汽战线<small>STEAM FRONT</small></div>
  <div id="money"><span><span class="rivet"></span> 资金</span><b id="cred">0</b></div>
@@ -100,14 +128,15 @@ html,body{margin:0;height:100%;background:#120d08;overflow:hidden;font-family:"M
   <div class="row"><span class="lbl">地图</span><button data-m="random" class="on">随机</button><button data-m="copper">铜原</button><button data-m="desert">赤砂荒漠</button><button data-m="frost">霜冻高地</button><button data-m="river">双河谷</button></div>
   <div class="row"><span class="lbl">敌人</span><button data-n="1" class="on">1 个</button><button data-n="2">2 个</button><button data-n="3">3 个</button><span id="modeRow" style="display:none">　<button data-a="1" class="on">敌人结盟</button><button data-a="0">各自为战</button></span></div>
   <div class="row"><span class="lbl">难度</span><button data-d="0">简单</button><button data-d="1" class="on">普通</button><button data-d="2">困难</button></div>
-  <button class="big" id="startBtn">开 战</button>
+  <button class="big" id="startBtn">开 战</button><div class="row" id="fsRow" style="display:none"><button class="fsbtn" id="fsBtn">全屏横屏模式</button></div>
   <div class="help">
    <b>目标：</b>摧毁所有敌方阵营的建筑和部队。你指挥黄铜联邦（青色），从左下角起家；敌人有煤烟帝国（红）、汞银同盟（紫）、铁锈部族（绿）。<br>
    <b>左键</b> 选择单位，拖动框选；双击选中屏幕内同类单位。<br>
    <b>右键</b> 移动 / 攻击 / 让采矿车去采矿；选中兵营或工厂时右键设置集结点。<br>
    <b>A + 左键</b> 攻击移动（沿途交战）　<b>S</b> 停止　<b>Ctrl+数字</b> 编队　<b>数字</b> 选择编队<br>
    <b>方向键 / 鼠标贴边</b> 移动视角　<b>H</b> 回到基地　<b>空格 / P</b> 暂停<br>
-   <b>侧栏：</b>左键开始生产，右键取消；建筑造好后再点一次图标放到地图上。先造锅炉房供蒸汽压，再造精炼厂采矿赚钱。
+   <b>侧栏：</b>左键开始生产，右键取消；建筑造好后再点一次图标放到地图上。先造锅炉房供蒸汽压，再造精炼厂采矿赚钱。　<b>滚轮</b> 缩放地图<br>
+   <b>手机：</b>单指拖动看地图，双指捏合缩放；点己方单位选中，再点地面移动、点敌人攻击；长按地面＝攻击移动；左下角按钮可框选 / 全选；生产图标长按取消；放建筑时拖动到位置后松手。
   </div>
  </div>
 </div>
@@ -164,6 +193,8 @@ const CHIM={hq:[[19,6],[77,6]],boiler:[[49,0]],refinery:[[78,2]],barracks:[[47,4
 
 // ======================= 工具 =======================
 const rnd=Math.random;
+const IS_TOUCH=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||('ontouchstart' in window&&navigator.maxTouchPoints>0);
+if(IS_TOUCH)document.body.classList.add('touch');
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function hash(i){let h=Math.imul(i^0x5bd1e995,0x9E3779B1);h^=h>>>15;h=Math.imul(h,0x85ebca6b);h^=h>>>13;return h>>>0}
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
@@ -541,7 +572,7 @@ function updFog(){vis.fill(0);for(const e of ents){if(e.dead||e.side!==0)continu
  const D=fogImg.data;for(let i=0;i<N;i++){D[i*4]=10;D[i*4+1]=7;D[i*4+2]=4;D[i*4+3]=revealAll?0:vis[i]?0:explored[i]?140:255}fctx.putImageData(fogImg,0,0)}
 
 // ======================= 粒子与音效 =======================
-function puff(x,y,o){if(parts.length>2200)return;const p={x,y,vx:0,vy:0,life:1,max:1,s:4,g:6,c:'smoke',a:.5};for(const k in o)p[k]=o[k];parts.push(p)}
+function puff(x,y,o){if(parts.length>(IS_TOUCH?1100:2200))return;const p={x,y,vx:0,vy:0,life:1,max:1,s:4,g:6,c:'smoke',a:.5};for(const k in o)p[k]=o[k];parts.push(p)}
 function boom(x,y,sz){const n=Math.ceil(6*sz);for(let i=0;i<n;i++)puff(x,y,{c:'fire',vx:(rnd()-.5)*70*sz,vy:(rnd()-.5)*70*sz,s:2+sz*2,g:6*sz,life:.3+rnd()*.35,max:.65});
  for(let i=0;i<n*.8;i++)puff(x+(rnd()-.5)*10*sz,y+(rnd()-.5)*10*sz,{vx:(rnd()-.5)*25*sz,vy:-10-rnd()*20,s:3+sz*2,g:8+sz*3,life:1+rnd()*sz*.4,max:1+sz*.4,a:.55});
  for(let i=0;i<n*.6;i++)puff(x,y,{c:'spark',vx:(rnd()-.5)*200*Math.sqrt(sz),vy:(rnd()-.5)*200*Math.sqrt(sz),s:1.5,g:0,life:.25+rnd()*.3,max:.55});
@@ -709,14 +740,15 @@ function hpBar(c,x,y,w,f){c.fillStyle='rgba(0,0,0,.7)';c.fillRect(x-1,y-1,w+2,5)
 
 // ======================= 主渲染 =======================
 const cv=document.getElementById('view'),ctx=cv.getContext('2d'),mini=document.getElementById('mini'),mctx=mini.getContext('2d');
-let VW=800,VH=600,DPR=1,camX=0,camY=0,mouse={x:0,y:0,in:false,wx:0,wy:0},drag=null,mode=null,placeK=null,hover=null;
-function resize(){DPR=Math.min(2,window.devicePixelRatio||1);VW=cv.clientWidth;VH=cv.clientHeight;cv.width=VW*DPR;cv.height=VH*DPR;clampCam()}
+let SW=800,SH=600,VW=800,VH=600,zoom=1,minZoom=.4,DPR=1,camX=0,camY=0,mouse={x:0,y:0,in:false,wx:0,wy:0},drag=null,mode=null,placeK=null,hover=null;
+function resize(){DPR=Math.min(IS_TOUCH?1.5:2,window.devicePixelRatio||1);SW=cv.clientWidth;SH=cv.clientHeight;cv.width=SW*DPR;cv.height=SH*DPR;setZoom(zoom)}
+function setZoom(z,ax,ay){minZoom=Math.max(.35,SW/(MW*T),SH/(MH*T));const old=zoom;zoom=Math.max(minZoom,Math.min(1.8,z));if(ax===undefined){ax=SW/2;ay=SH/2}const wx=camX+ax/old,wy=camY+ay/old;VW=SW/zoom;VH=SH/zoom;camX=wx-ax/zoom;camY=wy-ay/zoom;clampCam()}
 function clampCam(){camX=Math.max(0,Math.min(MW*T-VW,camX));camY=Math.max(0,Math.min(MH*T-VH,camY))}
 function onScreen(x,y,m){return x>camX-m&&x<camX+VW+m&&y>camY-m&&y<camY+VH+m}
 function render(){
- const c=ctx;c.setTransform(DPR,0,0,DPR,0,0);c.fillStyle='#000';c.fillRect(0,0,VW,VH);
+ const c=ctx;c.setTransform(DPR,0,0,DPR,0,0);c.fillStyle='#000';c.fillRect(0,0,SW,SH);c.setTransform(DPR*zoom,0,0,DPR*zoom,0,0);
  const sx=shake>0?(rnd()-.5)*shake:0,sy=shake>0?(rnd()-.5)*shake:0;
- c.translate(-Math.round(camX)+sx,-Math.round(camY)+sy);
+ c.translate(-camX+sx,-camY+sy);
  c.drawImage(G,camX,camY,Math.min(VW,G.width-camX),Math.min(VH,G.height-camY),camX,camY,Math.min(VW,G.width-camX),Math.min(VH,G.height-camY));
  const tx0=Math.max(0,camX/T|0),ty0=Math.max(0,camY/T|0),tx1=Math.min(MW-1,(camX+VW)/T|0),ty1=Math.min(MH-1,(camY+VH)/T|0);
  for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){const i=ty*MW+tx,a=ore[i];if(!a||(!explored[i]&&!revealAll))continue;const h=hash(i);const n=1+Math.min(4,a/90|0);
@@ -779,13 +811,14 @@ function iconFor(k){if(iconCache[k])return iconCache[k];const cc=document.create
 function setTab(t){tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));buildGrid()}
 function buildGrid(){grid.innerHTML='';for(const k of ORDER[tab]){const d=DEF[k];const b=document.createElement('div');b.className='bb';b.dataset.k=k;const cc=document.createElement('canvas');cc.width=104;cc.height=60;cc.getContext('2d').drawImage(iconFor(k),0,0);b.appendChild(cc);
  b.insertAdjacentHTML('beforeend',`<div class="pg"></div><div class="st"></div><div class="qn"></div><div class="nm">${d.n}</div><div class="ct">${d.cost}</div>`);
- b.addEventListener('mousedown',ev=>{ev.preventDefault();initAudio();if(ev.button===0)clickBuild(k);else if(ev.button===2)cancelBuild(k)});
+ b.addEventListener('pointerdown',ev=>{initAudio();if(ev.pointerType==='mouse'){ev.preventDefault();if(ev.button===0)clickBuild(k);else if(ev.button===2)cancelBuild(k);return}clearTimeout(b._lp);b._lp=setTimeout(()=>{b._lp=0;cancelBuild(k);if(navigator.vibrate)navigator.vibrate(30)},500)});
+ b.addEventListener('pointerup',ev=>{if(ev.pointerType==='mouse')return;if(b._lp){clearTimeout(b._lp);b._lp=0;clickBuild(k)}});b.addEventListener('pointercancel',()=>{clearTimeout(b._lp);b._lp=0});
  b.addEventListener('contextmenu',ev=>ev.preventDefault());
- b.addEventListener('mouseenter',ev=>{const rq=d.req.filter(r=>r!=='hq').map(r=>DEF[r].n).join('、');tip.innerHTML=`<b>${d.n}</b>　造价 ${d.cost}${d.pow?`　蒸汽压 ${d.pow>0?'+':''}${d.pow}`:''}<br>${d.d}${rq?`<br><span style="color:#a88">需要：${rq}</span>`:''}`;tip.style.display='block';const r=b.getBoundingClientRect();tip.style.left=(r.left-230)+'px';tip.style.top=r.top+'px'});
+ b.addEventListener('mouseenter',ev=>{if(IS_TOUCH)return;const rq=d.req.filter(r=>r!=='hq').map(r=>DEF[r].n).join('、');tip.innerHTML=`<b>${d.n}</b>　造价 ${d.cost}${d.pow?`　蒸汽压 ${d.pow>0?'+':''}${d.pow}`:''}<br>${d.d}${rq?`<br><span style="color:#a88">需要：${rq}</span>`:''}`;tip.style.display='block';const r=b.getBoundingClientRect();tip.style.left=(r.left-230)+'px';tip.style.top=r.top+'px'});
  b.addEventListener('mouseleave',()=>tip.style.display='none');grid.appendChild(b)}updUI()}
 function catOf(k){return DEF[k].cat}
 function clickBuild(k){if(!running||over)return;const s=sides[0],cat=catOf(k),q=s.q[cat],d=DEF[k];
- if(d.b){if(q.list.length){if(q.list[0]===k&&q.ready){mode='place';placeK=k;cv.style.cursor='crosshair';return}if(q.list[0]!==k){say('工坊正忙','busy',1.5);sfx('err')}return}
+ if(d.b){if(q.list.length){if(q.list[0]===k&&q.ready){mode='place';placeK=k;cv.style.cursor='crosshair';if(IS_TOUCH){mouse.x=SW/2;mouse.y=SH/2;mouse.wx=camX+VW/2;mouse.wy=camY+VH/2;mouse.in=true;toast('拖动建筑到合适位置后松手')}return}if(q.list[0]!==k){say('工坊正忙','busy',1.5);sfx('err')}return}
   if(!reqOK(0,k)){sfx('err');return}if(!producer(0,cat)){say('需要指挥工坊','nohq',3);return}q.list.push(k);q.spent=0;sfx('click')}
  else{if(!reqOK(0,k)){sfx('err');return}if(q.list.length>=15)return;q.list.push(k);sfx('click');if(q.list.length===1)q.spent=0}
  updUI()}
@@ -801,30 +834,34 @@ function updUI(){if(!sides)return;const s=sides[0];credEl.textContent=Math.floor
  if(ss.length){const cnt={};for(const e of ss)cnt[e.k]=(cnt[e.k]||0)+1;let h=Object.entries(cnt).map(([k,n])=>`${DEF[k].n}${n>1?' ×'+n:''}`).join('　');if(ss.length===1){const e=ss[0];h+=`　生命 ${Math.ceil(e.hp)}/${DEF[e.k].hp}`;if(e.k==='harv')h+=`　载矿 ${e.load}/${HCAP}`;if(e.side!==0)h=`<span style="color:${SC[e.side].l}">[${SC[e.side].n}]</span> `+h}si.innerHTML=h;si.style.display='block'}else si.style.display='none'}
 
 // ======================= 输入 =======================
-function entAt(wx,wy){let best=null,bd=1e9;for(const e of ents){if(e.dead||e.b)continue;if(e.side!==0&&!sees(0,e))continue;const d=Math.hypot(e.x-wx,e.y-wy);if(d<DEF[e.k].r+4&&d<bd){bd=d;best=e}}if(best)return best;const i=tIdx(wx,wy);if(bldMap[i]){const b=byId.get(bldMap[i]);if(b&&!b.dead&&(b.side===0||explored[i]||revealAll))return b}return null}
+function entAt(wx,wy){let best=null,bd=1e9;for(const e of ents){if(e.dead||e.b)continue;if(e.side!==0&&!sees(0,e))continue;const d=Math.hypot(e.x-wx,e.y-wy);if(d<DEF[e.k].r+(IS_TOUCH?12:4)&&d<bd){bd=d;best=e}}if(best)return best;const i=tIdx(wx,wy);if(bldMap[i]){const b=byId.get(bldMap[i]);if(b&&!b.dead&&(b.side===0||explored[i]||revealAll))return b}return null}
 function setSel(arr,add){if(!add){for(const id of sel){const e=byId.get(id);if(e)e.sel=false}sel=[]}for(const e of arr){if(!sel.includes(e.id)){sel.push(e.id);e.sel=true}}updUI()}
 function myUnits(){return sel.map(id=>byId.get(id)).filter(e=>e&&!e.dead&&!e.b&&e.side===0)}
 let lastClick={t:0,k:null};
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('mousemove',e=>{mouse.x=e.offsetX;mouse.y=e.offsetY;mouse.in=true;mouse.wx=camX+mouse.x;mouse.wy=camY+mouse.y;if(drag&&(Math.abs(mouse.x-drag.x)>5||Math.abs(mouse.y-drag.y)>5))drag.moved=true;
+cv.addEventListener('wheel',e=>{if(!running)return;e.preventDefault();setZoom(zoom*(e.deltaY<0?1.12:1/1.12),e.offsetX,e.offsetY)},{passive:false});
+cv.addEventListener('mousemove',e=>{mouse.x=e.offsetX;mouse.y=e.offsetY;mouse.in=true;mouse.wx=camX+mouse.x/zoom;mouse.wy=camY+mouse.y/zoom;if(drag&&(Math.abs(mouse.x-drag.x)>5||Math.abs(mouse.y-drag.y)>5))drag.moved=true;
  hover=entAt(mouse.wx,mouse.wy);if(!mode){const mu=myUnits();cv.style.cursor=hover&&foe(0,hover.side)&&mu.length?'crosshair':hover&&hover.side===0?'pointer':'default'}});
 cv.addEventListener('mouseleave',()=>{mouse.in=false});
-cv.addEventListener('mousedown',e=>{initAudio();if(!running||paused||over)return;mouse.x=e.offsetX;mouse.y=e.offsetY;mouse.wx=camX+mouse.x;mouse.wy=camY+mouse.y;
+cv.addEventListener('mousedown',e=>{initAudio();if(!running||paused||over)return;mouse.x=e.offsetX;mouse.y=e.offsetY;mouse.wx=camX+mouse.x/zoom;mouse.wy=camY+mouse.y/zoom;
  if(e.button===0){
-  if(mode==='place'){const d=DEF[placeK];const tx=Math.floor(mouse.wx/T-d.w/2+.5),ty=Math.floor(mouse.wy/T-d.h/2+.5);if(canPlace(0,placeK,tx,ty)){placeBuilding(0,placeK,tx,ty);if(!e.shiftKey){mode=null;placeK=null;cv.style.cursor='default'}else{mode=null;placeK=null}updUI()}else{say('无法在此建造','noplace',1.5);sfx('err')}return}
-  if(mode==='repair'||mode==='sell'){const h=entAt(mouse.wx,mouse.wy);if(h&&h.b&&h.side===0){if(mode==='repair'){if(h.hp<DEF[h.k].hp){h.rep=!h.rep;sfx('click')}}else sellB(h)}return}
-  if(mode==='sw'){fireSW(0,mouse.wx,mouse.wy);mode=null;cv.style.cursor='default';return}
-  if(mode==='amove'){const mu=myUnits();orderMove(mu.filter(u=>u.k!=='harv'),mouse.wx,mouse.wy,'amove');mode=null;cv.style.cursor='default';ping2(mouse.wx,mouse.wy,'#ff7050');return}
+  if(modeAction(mouse.wx,mouse.wy))return;
   drag={x:mouse.x,y:mouse.y,moved:false,shift:e.shiftKey}}
  else if(e.button===2){if(mode){mode=null;placeK=null;cv.style.cursor='default';setToolBtns();return}command(mouse.wx,mouse.wy)}
  else if(e.button===1){drag={pan:true,x:mouse.x,y:mouse.y,cx:camX,cy:camY}}});
 window.addEventListener('mouseup',e=>{if(!drag)return;const d=drag;drag=null;if(d.pan)return;if(!running)return;
- if(d.moved){const x0=Math.min(d.x,mouse.x)+camX,x1=Math.max(d.x,mouse.x)+camX,y0=Math.min(d.y,mouse.y)+camY,y1=Math.max(d.y,mouse.y)+camY;const arr=ents.filter(u=>!u.dead&&!u.b&&u.side===0&&u.x>=x0&&u.x<=x1&&u.y>=y0&&u.y<=y1);
+ if(d.moved){const x0=Math.min(d.x,mouse.x)/zoom+camX,x1=Math.max(d.x,mouse.x)/zoom+camX,y0=Math.min(d.y,mouse.y)/zoom+camY,y1=Math.max(d.y,mouse.y)/zoom+camY;const arr=ents.filter(u=>!u.dead&&!u.b&&u.side===0&&u.x>=x0&&u.x<=x1&&u.y>=y0&&u.y<=y1);
   const combat=arr.filter(u=>u.k!=='harv');setSel(combat.length?combat:arr,d.shift);if(arr.length)sfx('click')}
  else{const h=entAt(mouse.wx,mouse.wy);const now=performance.now();
   if(h&&h.side===0&&!h.b&&now-lastClick.t<350&&lastClick.k===h.k){setSel(ents.filter(u=>!u.dead&&!u.b&&u.side===0&&u.k===h.k&&onScreen(u.x,u.y,0)),false)}
   else if(h){if(h.side===0&&d.shift&&!h.b)setSel([h],true);else setSel([h],false);sfx('click')}else if(!d.shift)setSel([],false);lastClick={t:now,k:h?h.k:null}}});
-window.addEventListener('mousemove',e=>{if(drag&&drag.pan){camX=drag.cx-(e.offsetX-drag.x);camY=drag.cy-(e.offsetY-drag.y);clampCam()}});
+window.addEventListener('mousemove',e=>{if(drag&&drag.pan){camX=drag.cx-(e.offsetX-drag.x)/zoom;camY=drag.cy-(e.offsetY-drag.y)/zoom;clampCam()}});
+function modeAction(wx,wy){
+ if(mode==='place'){const d=DEF[placeK];const tx=Math.floor(wx/T-d.w/2+.5),ty=Math.floor(wy/T-d.h/2+.5);if(canPlace(0,placeK,tx,ty)){placeBuilding(0,placeK,tx,ty);mode=null;placeK=null;cv.style.cursor='default';updUI()}else{say(IS_TOUCH?'无法在此建造，拖动调整位置':'无法在此建造','noplace',1.5);sfx('err')}return true}
+ if(mode==='repair'||mode==='sell'){const h=entAt(wx,wy);if(h&&h.b&&h.side===0){if(mode==='repair'){if(h.hp<DEF[h.k].hp){h.rep=!h.rep;sfx('click')}}else sellB(h)}return true}
+ if(mode==='sw'){fireSW(0,wx,wy);mode=null;cv.style.cursor='default';return true}
+ if(mode==='amove'){const mu=myUnits();orderMove(mu.filter(u=>u.k!=='harv'),wx,wy,'amove');mode=null;cv.style.cursor='default';ping2(wx,wy);setTbar();return true}
+ return false}
 function ping2(x,y,c){parts.push({x,y,vx:0,vy:0,life:.4,max:.4,s:4,g:40,c:'dust',a:.6})}
 function command(wx,wy){
  const all=sel.map(id=>byId.get(id)).filter(e=>e&&!e.dead&&e.side===0);if(!all.length)return;
@@ -836,6 +873,57 @@ function command(wx,wy){
  if(harvs.length){if(ore[i]>0){for(const u of harvs){u.oreHint=i;u.hs='seek';u.wait=0;u.path=null}}else if(h&&h.b&&h.k==='refinery'&&h.side===0){for(const u of harvs){u.hs='ret';u.wait=0}}else orderMove(harvs,wx,wy,'move')}
  if(rest.length)orderMove(rest,wx,wy,'move');sfx('click');ping2(wx,wy);
 }
+// ======================= 触屏操作 =======================
+const TS=new Map();let tst=null,boxMode=false,lastTap={t:0,k:null};
+function tpos(t){const r=cv.getBoundingClientRect();return{x:t.clientX-r.left,y:t.clientY-r.top}}
+function setTbar(){document.getElementById('tBox').classList.toggle('on',boxMode);document.getElementById('tAtk').classList.toggle('on',mode==='amove')}
+cv.addEventListener('touchstart',e=>{e.preventDefault();initAudio();if(!running||paused||over)return;
+ for(const t of e.changedTouches)TS.set(t.identifier,tpos(t));
+ if(TS.size>=2){const[a,b]=[...TS.values()];clearTimeout(tst&&tst.lp);if(tst&&tst.box)drag=null;tst={pinch:true,d0:Math.hypot(a.x-b.x,a.y-b.y)||1,z0:zoom,mx:(a.x+b.x)/2,my:(a.y+b.y)/2,cx:camX,cy:camY};return}
+ const p=tpos(e.changedTouches[0]);
+ tst={x0:p.x,y0:p.y,moved:false,t0:performance.now(),cx:camX,cy:camY,place:mode==='place',box:boxMode&&!mode};
+ mouse.x=p.x;mouse.y=p.y;mouse.wx=camX+p.x/zoom;mouse.wy=camY+p.y/zoom;
+ if(tst.place){mouse.in=true}
+ if(tst.box){drag={x:p.x,y:p.y,moved:false,shift:false}}
+ if(!tst.place&&!tst.box&&!mode){const wx=mouse.wx,wy=mouse.wy;tst.lp=setTimeout(()=>{if(!tst||tst.moved||tst.pinch)return;const mu=myUnits().filter(u=>u.k!=='harv');if(mu.length){orderMove(mu,wx,wy,'amove');ping2(wx,wy);for(let k=0;k<8;k++)puff(wx,wy,{c:'fire',vx:(rnd()-.5)*60,vy:(rnd()-.5)*60,s:2,g:4,life:.4,max:.4});toast('攻击移动');if(navigator.vibrate)navigator.vibrate(25);sfx('click');tst.done=true}},520)}
+},{passive:false});
+cv.addEventListener('touchmove',e=>{e.preventDefault();if(!tst)return;for(const t of e.changedTouches)if(TS.has(t.identifier))TS.set(t.identifier,tpos(t));
+ if(tst.pinch){if(TS.size<2)return;const[a,b]=[...TS.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+  const wx=tst.cx+tst.mx/tst.z0,wy=tst.cy+tst.my/tst.z0;minZoom=Math.max(.35,SW/(MW*T),SH/(MH*T));zoom=Math.max(minZoom,Math.min(1.8,tst.z0*d/tst.d0));VW=SW/zoom;VH=SH/zoom;camX=wx-mx/zoom;camY=wy-my/zoom;clampCam();return}
+ const p=tpos(e.changedTouches[0]);const dx=p.x-tst.x0,dy=p.y-tst.y0;if(Math.hypot(dx,dy)>9){tst.moved=true;clearTimeout(tst.lp)}
+ mouse.x=p.x;mouse.y=p.y;mouse.wx=camX+p.x/zoom;mouse.wy=camY+p.y/zoom;
+ if(tst.place)return;
+ if(tst.box){if(tst.moved)drag.moved=true;return}
+ camX=tst.cx-dx/zoom;camY=tst.cy-dy/zoom;clampCam();
+},{passive:false});
+function touchEnd(e){e.preventDefault();for(const t of e.changedTouches)TS.delete(t.identifier);if(!tst)return;
+ if(tst.pinch){if(TS.size===0)tst=null;return}
+ const T0=tst;tst=null;clearTimeout(T0.lp);if(T0.done)return;
+ const wx=mouse.wx,wy=mouse.wy;
+ if(T0.place){modeAction(wx,wy);return}
+ if(T0.box){const d=drag;drag=null;if(d&&d.moved){const x0=Math.min(d.x,mouse.x)/zoom+camX,x1=Math.max(d.x,mouse.x)/zoom+camX,y0=Math.min(d.y,mouse.y)/zoom+camY,y1=Math.max(d.y,mouse.y)/zoom+camY;const arr=ents.filter(u=>!u.dead&&!u.b&&u.side===0&&u.x>=x0&&u.x<=x1&&u.y>=y0&&u.y<=y1);const cb=arr.filter(u=>u.k!=='harv');setSel(cb.length?cb:arr,false);if(arr.length)sfx('click');boxMode=false;setTbar()}return}
+ if(T0.moved||performance.now()-T0.t0>600)return;
+ tapAt(wx,wy)}
+cv.addEventListener('touchend',touchEnd,{passive:false});cv.addEventListener('touchcancel',touchEnd,{passive:false});
+function tapAt(wx,wy){
+ if(modeAction(wx,wy))return;
+ const h=entAt(wx,wy);const now=performance.now();
+ const mine=sel.map(id=>byId.get(id)).filter(e=>e&&!e.dead&&e.side===0);
+ if(h&&h.side===0){
+  if(!h.b&&now-lastTap.t<350&&lastTap.k===h.k){setSel(ents.filter(u=>!u.dead&&!u.b&&u.side===0&&u.k===h.k&&onScreen(u.x,u.y,0)),false)}
+  else if(h.k==='refinery'&&mine.some(u=>u.k==='harv'))command(wx,wy);
+  else setSel([h],false);
+  sfx('click');lastTap={t:now,k:h.k};return}
+ if(mine.length){command(wx,wy);return}
+ if(h){setSel([h],false);return}
+ setSel([],false)}
+document.getElementById('tBox').onclick=()=>{boxMode=!boxMode;if(boxMode&&mode==='amove')mode=null;setTbar();if(boxMode)toast('拖动画框选择部队')};
+document.getElementById('tAll').onclick=()=>{if(!running)return;setSel(ents.filter(u=>!u.dead&&!u.b&&u.side===0&&u.k!=='harv'),false);sfx('click')};
+document.getElementById('tAtk').onclick=()=>{if(!myUnits().length){toast('先选择部队');return}mode=mode==='amove'?null:'amove';boxMode=false;setTbar();if(mode)toast('点地图选择攻击移动目标')};
+document.getElementById('tStop').onclick=()=>{for(const u of myUnits()){u.path=null;u.tgt=0;u.order='idle';u.gx=u.x;u.gy=u.y;if(u.k==='harv')u.hs='manual'}};
+document.getElementById('tHome').onclick=()=>{const hq=ents.find(x=>x.b&&!x.dead&&x.side===0);if(hq){camX=hq.x-VW/2;camY=hq.y-VH/2;clampCam()}};
+document.getElementById('tNone').onclick=()=>{setSel([],false);mode=null;placeK=null;boxMode=false;setTbar();setToolBtns()};
+document.getElementById('zIn').onclick=()=>setZoom(zoom*1.25);document.getElementById('zOut').onclick=()=>setZoom(zoom/1.25);
 const keys={};
 window.addEventListener('keydown',e=>{if(!running)return;keys[e.key]=true;const k=e.key.toLowerCase();
  if(k===' '||k==='p'){togglePause();e.preventDefault();return}
@@ -853,6 +941,8 @@ function miniCam(e){const r=mini.getBoundingClientRect();const x=(e.clientX-r.le
 let miniDrag=false;
 mini.addEventListener('mousedown',e=>{if(!running)return;e.preventDefault();const[x,y]=miniCam(e);if(e.button===0){miniDrag=true;camX=x-VW/2;camY=y-VH/2;clampCam()}else if(e.button===2)command(x,y)});
 mini.addEventListener('contextmenu',e=>e.preventDefault());
+mini.addEventListener('touchstart',e=>{if(!running)return;e.preventDefault();const t=e.touches[0];const[x,y]=miniCam(t);camX=x-VW/2;camY=y-VH/2;clampCam()},{passive:false});
+mini.addEventListener('touchmove',e=>{if(!running)return;e.preventDefault();const t=e.touches[0];const[x,y]=miniCam(t);camX=x-VW/2;camY=y-VH/2;clampCam()},{passive:false});
 window.addEventListener('mousemove',e=>{if(miniDrag){const[x,y]=miniCam(e);camX=x-VW/2;camY=y-VH/2;clampCam()}});window.addEventListener('mouseup',()=>miniDrag=false);
 document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.t)));
 function setToolBtns(){document.getElementById('bRepair').classList.toggle('on',mode==='repair');document.getElementById('bSell').classList.toggle('on',mode==='sell')}
@@ -868,7 +958,9 @@ document.querySelectorAll('#menu [data-d]').forEach(b=>b.onclick=()=>{diff=+b.da
 document.querySelectorAll('#menu [data-m]').forEach(b=>b.onclick=()=>{mapSel=b.dataset.m;document.querySelectorAll('#menu [data-m]').forEach(x=>x.classList.toggle('on',x===b))});
 document.querySelectorAll('#menu [data-n]').forEach(b=>b.onclick=()=>{nAI=+b.dataset.n;document.querySelectorAll('#menu [data-n]').forEach(x=>x.classList.toggle('on',x===b));document.getElementById('modeRow').style.display=nAI>1?'inline':'none'});
 document.querySelectorAll('#menu [data-a]').forEach(b=>b.onclick=()=>{allied=b.dataset.a==='1';document.querySelectorAll('#menu [data-a]').forEach(x=>x.classList.toggle('on',x===b))});
-document.getElementById('startBtn').onclick=()=>{initAudio();startGame();document.getElementById('menu').style.display='none'};
+document.getElementById('startBtn').onclick=()=>{initAudio();startGame();document.getElementById('menu').style.display='none';document.body.classList.add('playing')};
+document.getElementById('fsBtn').onclick=async()=>{try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch(e){}setTimeout(resize,300)};
+document.getElementById('rotGo').onclick=()=>{document.getElementById('rotate').style.setProperty('display','none','important')};
 document.getElementById('againBtn').onclick=()=>{document.getElementById('endov').style.display='none';document.getElementById('menu').style.display='flex';running=false};
 
 // ======================= 主循环 =======================
@@ -886,7 +978,7 @@ function startGame(seed){
   const spots=[[0,3.2],[-1.1,3.9],[1.1,3.9],[0,4.7],[2.5,3]];
   for(let k=0;k<5;k++){const[ox,oy]=spots[k];mkUnit(k===4?'ltank':'rifle',s,(hx+ox*sx)*T,(hy+oy*sy)*T)}}
  recount();
- const hq=ents[0];camX=hq.x-VW/2;camY=hq.y-VH/2;clampCam();
+ zoom=IS_TOUCH?.8:1;setZoom(zoom);const hq=ents[0];camX=hq.x-VW/2;camY=hq.y-VH/2;clampCam();
  explored.fill(0);updFog();setTab('bld');running=true;
  const foes=[];for(let i=1;i<NS;i++)foes.push(SC[i].n);
  toast(`地图：${curTheme.n}　敌人：${foes.join('、')}${NS>2?(allied?'（结盟）':'（混战）'):''}`);
@@ -924,9 +1016,9 @@ function frame(now){
  const dt=Math.min(.1,(now-last)/1000);last=now;
  if(running&&sides){
   if(!paused){
-   const sp=600*dt;if(keys.ArrowLeft)camX-=sp;if(keys.ArrowRight)camX+=sp;if(keys.ArrowUp)camY-=sp;if(keys.ArrowDown)camY+=sp;
-   if(mouse.in&&!drag&&document.hasFocus()){const m=14;if(mouse.x<m)camX-=sp;if(mouse.x>VW-m)camX+=sp;if(mouse.y<m)camY-=sp;if(mouse.y>VH-m)camY+=sp}
-   clampCam();mouse.wx=camX+mouse.x;mouse.wy=camY+mouse.y;
+   const sp=600*dt/zoom;if(keys.ArrowLeft)camX-=sp;if(keys.ArrowRight)camX+=sp;if(keys.ArrowUp)camY-=sp;if(keys.ArrowDown)camY+=sp;
+   if(mouse.in&&!drag&&!IS_TOUCH&&document.hasFocus()){const m=14;if(mouse.x<m)camX-=sp;if(mouse.x>SW-m)camX+=sp;if(mouse.y<m)camY-=sp;if(mouse.y>SH-m)camY+=sp}
+   clampCam();mouse.wx=camX+mouse.x/zoom;mouse.wy=camY+mouse.y/zoom;
    let t=dt;while(t>0){const s=Math.min(t,1/30);update(s);t-=s}
    acc.fog+=dt;if(acc.fog>=.2){acc.fog=0;updFog()}
   }
@@ -934,7 +1026,7 @@ function frame(now){
  }
  requestAnimationFrame(frame);
 }
-window.addEventListener('resize',resize);resize();requestAnimationFrame(frame);
+window.addEventListener('resize',resize);if(IS_TOUCH&&document.documentElement.requestFullscreen)document.getElementById('fsRow').style.display='block';resize();requestAnimationFrame(frame);
 // 调试接口（测试用）
 window.__sf={sim(sec){let t=sec;while(t>0){update(1/30);t-=1/30}updFog()},start(seed){startGame(seed)},state(){return{gt,ents:ents.length,s0:sides[0],s1:sides[1],over}},auto(){aiCtl[0]=true;aiInit(0)},reveal(){revealAll=true},get ents(){return ents},render,renderMini,updUI};
 </script>
