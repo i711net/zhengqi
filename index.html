@@ -76,6 +76,22 @@ html,body{margin:0;height:100%;background:#120d08;overflow:hidden;font-family:"M
 #tbar button:active{filter:brightness(1.4)}
 body.touch #tbar{display:flex}
 body.touch #game{left:58px}
+#mapT{display:none}
+body.touch #mapT{display:block;font:inherit;font-size:11px;padding:2px 7px;margin-left:4px;background:linear-gradient(#3a2a16,#22180c);color:#e0c890;border:1px solid #7a5c2c;border-radius:4px}
+body.touch.mapopen #mapT{background:linear-gradient(#e0b860,#9a7030);color:#221304}
+body.touch #mini{display:none}
+body.touch.mapopen #mini{display:block;position:fixed;z-index:8;top:6px;right:calc(var(--sw,196px) + 8px);width:min(62vh,230px);height:min(62vh,230px);box-shadow:0 4px 18px #000}
+body.touch #tabs{display:none}
+body.touch #grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+body.touch .bb{height:50px;border-width:1.5px;border-radius:4px}
+body.touch .bb canvas,body.touch .bb .pg{height:36px}
+body.touch .bb .nm{font-size:9.5px;left:2px;bottom:1px;white-space:nowrap}
+body.touch .bb .ct{top:1px;bottom:auto;right:1px;font-size:9px;background:rgba(0,0,0,.6);padding:0 2px;border-radius:3px}
+body.touch .bb .st{top:8px;font-size:12px}
+body.touch .bb .qn{top:auto;bottom:12px;font-size:11px}
+body.touch .bb[data-cat=bld]{border-bottom-color:#c9a04a}body.touch .bb[data-cat=def]{border-bottom-color:#d0603a}body.touch .bb[data-cat=inf]{border-bottom-color:#6fd0c4}body.touch .bb[data-cat=veh]{border-bottom-color:#9a9aff}
+body.touch .bb .gl{display:block}
+.bb .gl{display:none;position:absolute;left:1px;top:1px;font-size:8.5px;padding:0 2px;border-radius:2px;color:#1a1006;font-weight:700}
 body.touch #selinfo{bottom:auto;top:6px;left:6px;opacity:.85}
 body.touch #tip{display:none!important}
 #rotate{position:fixed;inset:0;z-index:30;background:#120d08;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;color:#ead7a8;font-size:17px;padding:20px}
@@ -106,7 +122,7 @@ body.touch #tip{display:none!important}
 <div id="rotate"><div class="ph"></div><div>请把手机横过来玩，体验更好</div><button id="rotGo">仍然竖屏继续</button></div>
 <div id="side">
  <div id="logo">蒸汽战线<small>STEAM FRONT</small></div>
- <div id="money"><span><span class="rivet"></span> 资金</span><b id="cred">0</b></div>
+ <div id="money"><span><span class="rivet"></span> 资金</span><b id="cred">0</b><button id="mapT">地图</button></div>
  <div id="powwrap"><span>蒸汽压</span><div id="powbar"><div id="powfill"></div><div id="powuse"></div></div><span id="powtxt">0/0</span></div>
  <canvas id="mini" width="214" height="214"></canvas>
  <div id="tabs">
@@ -556,7 +572,7 @@ function prodTick(side,dt){
   const k=q.list[0],d=DEF[k];const pr=producer(side,cat);if(!pr)continue;if(!d.req.every(r=>s.have[r]))continue;
   const rate=d.cost/d.time*dt*(s.low?.5:1)*mult;const pay=Math.min(rate,d.cost-q.spent,s.credits);s.credits-=pay;q.spent+=pay;
   if(pay<=0&&s.credits<1&&side===0&&!aiCtl[0])say('资金不足','nomoney',25);
-  if(q.spent>=d.cost-.001){if(d.b){q.ready=true;if(side===0&&!aiCtl[0]){say('建造完成','bdone',2);sfx('ready');if(tab!==cat)setTab(cat)}}else{spawnUnit(side,k,pr);q.list.shift();q.spent=0;if(side===0&&!aiCtl[0]){say('单位就绪','uready',4);sfx('ready')}}}}
+  if(q.spent>=d.cost-.001){if(d.b){q.ready=true;if(side===0&&!aiCtl[0]){say('建造完成','bdone',2);sfx('ready');if(tab!==cat&&!IS_TOUCH)setTab(cat)}}else{spawnUnit(side,k,pr);q.list.shift();q.spent=0;if(side===0&&!aiCtl[0]){say('单位就绪','uready',4);sfx('ready')}}}}
  if(s.have.thunder&&!s.low&&!s.swReady){s.swT+=dt;if(s.swT>=DEF.thunder.sw){s.swReady=true;if(side===0&&!aiCtl[0])say('雷鸣巨炮充能完毕','swready',5)}}
  if(!s.have.thunder){s.swT=0;s.swReady=false}
 }
@@ -810,8 +826,8 @@ function iconFor(k){if(iconCache[k])return iconCache[k];const cc=document.create
  else{const s=d.cat==='inf'?2.7:1.75;c.save();c.translate(52,32);c.scale(s,s);drawUnit(c,{k,side:0,x:0,y:0,face:-.5,tface:-.5,load:450,anim:0,recoil:0,path:null},0);c.restore()}
  return iconCache[k]=cc}
 function setTab(t){tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));buildGrid()}
-function buildGrid(){grid.innerHTML='';for(const k of ORDER[tab]){const d=DEF[k];const b=document.createElement('div');b.className='bb';b.dataset.k=k;const cc=document.createElement('canvas');cc.width=104;cc.height=60;cc.getContext('2d').drawImage(iconFor(k),0,0);b.appendChild(cc);
- b.insertAdjacentHTML('beforeend',`<div class="pg"></div><div class="st"></div><div class="qn"></div><div class="nm">${d.n}</div><div class="ct">${d.cost}</div>`);
+function buildGrid(){grid.innerHTML='';const list=IS_TOUCH?[...ORDER.bld,...ORDER.def,...ORDER.inf,...ORDER.veh]:ORDER[tab];for(const k of list){const d=DEF[k];const b=document.createElement('div');b.className='bb';b.dataset.k=k;b.dataset.cat=d.cat;const cc=document.createElement('canvas');cc.width=104;cc.height=60;cc.getContext('2d').drawImage(iconFor(k),0,0);b.appendChild(cc);
+ b.insertAdjacentHTML('beforeend',`<div class="pg"></div><div class="st"></div><div class="qn"></div><div class="nm">${d.n}</div><div class="ct">${d.cost}</div>`+(IS_TOUCH?`<div class="gl" style="background:${{bld:'#c9a04a',def:'#d0603a',inf:'#6fd0c4',veh:'#9a9aff'}[d.cat]}">${{bld:'建',def:'防',inf:'兵',veh:'车'}[d.cat]}</div>`:''));
  b.addEventListener('pointerdown',ev=>{initAudio();if(ev.pointerType==='mouse'){ev.preventDefault();if(ev.button===0)clickBuild(k);else if(ev.button===2)cancelBuild(k);return}clearTimeout(b._lp);b._lp=setTimeout(()=>{b._lp=0;cancelBuild(k);if(navigator.vibrate)navigator.vibrate(30)},500)});
  b.addEventListener('pointerup',ev=>{if(ev.pointerType==='mouse')return;if(b._lp){clearTimeout(b._lp);b._lp=0;clickBuild(k)}});b.addEventListener('pointercancel',()=>{clearTimeout(b._lp);b._lp=0});
  b.addEventListener('contextmenu',ev=>ev.preventDefault());
@@ -924,6 +940,7 @@ document.getElementById('tAtk').onclick=()=>{if(!myUnits().length){toast('先选
 document.getElementById('tStop').onclick=()=>{for(const u of myUnits()){u.path=null;u.tgt=0;u.order='idle';u.gx=u.x;u.gy=u.y;if(u.k==='harv')u.hs='manual'}};
 document.getElementById('tHome').onclick=()=>{const hq=ents.find(x=>x.b&&!x.dead&&x.side===0);if(hq){camX=hq.x-VW/2;camY=hq.y-VH/2;clampCam()}};
 document.getElementById('tNone').onclick=()=>{setSel([],false);mode=null;placeK=null;boxMode=false;setTbar();setToolBtns()};
+document.getElementById('mapT').onclick=()=>{document.body.classList.toggle('mapopen');document.documentElement.style.setProperty('--sw',document.getElementById('side').offsetWidth+'px');renderMini()};
 document.getElementById('zIn').onclick=()=>setZoom(zoom*1.25);document.getElementById('zOut').onclick=()=>setZoom(zoom/1.25);
 const keys={};
 window.addEventListener('keydown',e=>{if(!running)return;keys[e.key]=true;const k=e.key.toLowerCase();
